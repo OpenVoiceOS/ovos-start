@@ -124,6 +124,67 @@ keys = sorted(set(re.findall(r"'(ovos[.\-][a-z.\-]+(?:v\d))'",
                              "".join(p.read_text(encoding="utf-8") for p in (ROOT / "dist").glob("*.*js")))))
 same("browser storage keys", sorted(r[0] for r in rows("docs/development.md", "Key")), keys)
 
+links = dict(re.findall(r"(\w+):'([^']*)'", block(read("dist/post-install-content.mjs"), "export const GUIDE_LINKS")))
+cards = {"Skills": "skills", "Home Assistant": "homeassistant", "AI": "ai", "Satellite": "satellite", "Help": "community"}
+same("guide links", {cards.get(r[0], r[0]): r[2] for r in rows("docs/post-install.md", "Card")}, links)
+
+command = re.search(r"CHECK_COMMAND='([^']*)'", progress).group(1)
+same("check command", re.findall(r"^```bash\n(.*?)\n```", read("docs/post-install.md"), re.M | re.S), [command])
+
+steps = dict(re.findall(r"(\w+):'([^']*)'", block(progress, "const COMPLETED_STEPS", "\n")))
+checkpoints = [(label, ", ".join(steps[i] for i in re.findall(r"'(\w+)'", ids)) or "none") for label, ids in
+               re.findall(r"label:'([^']*)'.*?receiptIds:\[([^\]]*)\]",
+                          block(progress, "const INSTALLATION_CHECKPOINTS", "\n]"))]
+same("checkpoints", [tuple(r) for r in rows("docs/install-progress.md", "Checkpoint")], checkpoints)
+
+titles = dict(re.findall(r"^  (\w+):\['([^']*)'", block(progress, "const messages={", "\n};"), re.M))
+view = read("dist/post-install.mjs")
+working = re.findall(r"'(\w+)'", re.search(r"const working=\[([^\]]*)\]", view).group(1))
+for status in working:
+    titles[status] = re.search(r"working\?'([^']*)'", view).group(1)
+titles["voice_ready"] = re.search(r"celebrate\?'([^']*)'", view).group(1)
+same("page headings", dict(rows("docs/install-progress.md", "Status")), titles)
+
+
+def number(pattern, text=worker):
+    return int(re.search(pattern, text).group(1))
+
+
+ranks = re.findall(r"(\w+):\d", re.search(r"const ranks = Object\.freeze\(\{(.*?)\}\)", worker).group(1))
+state = dict(enumerate(ranks, 1))
+late = re.search(r"\(rank>=(\d+)&&row\.rank<(\d+)\)", worker)
+accepted = {name: "While no later milestone is recorded" if rank < int(late.group(1))
+            else f"After {state[int(late.group(2))]}" for rank, name in state.items()}
+
+
+def group(name):
+    return re.findall(r"(\w+):", re.search(r"const %s\s*=\s*Object\.freeze\(\{(.*?)\}\);" % name, worker, re.S).group(1))
+
+
+until = state[number(r"if\(row\.rank>(\d+)\|\|phases\[event\]<phase\)") + 1]
+since = state[number(r"Object\.hasOwn\(completions,event\)\)\{\s*if\(row\.rank<(\d+)\)")]
+checked = state[number(r"Object\.hasOwn\(checks,event\)\)\{\s*if\(row\.rank<(\d+)\)")]
+attention = state[number(r"event==='needs_attention'\)\{\s*if\(row\.rank<(\d+)\)")]
+stopped = state[number(r"event==='cancelled'\)return row\.rank<(\d+)")]
+accepted.update({name: f"Until {until}, and not below the recorded phase" for name in group("phases")})
+accepted.update({name: f"From {since}" for name in group("completions")})
+accepted.update({name: f"After {checked}" for name in group("checks")})
+accepted.update({"needs_attention": f"After {attention}", "failed": f"Before {stopped}", "cancelled": f"Before {stopped}"})
+same("accepted events", dict(rows("docs/api.md", "Event")), accepted)
+
+short_codes = read("docs/short-codes.md")
+length = re.search(r"digit < (\d+); digit", read("dist/recipe-code.mjs")).group(1)
+capability = re.search(r"launchToken\.length!==(\d+)", read("dist/short-setup.mjs")).group(1)
+same("code lengths", (re.findall(r"code of (\d+) characters", short_codes),
+                      re.findall(r"capability of (\d+) characters", short_codes)), ([length], [capability]))
+
+port = re.search(r"http\.server (\d+)", scripts["start"]).group(1)
+same("preview port", re.findall(r"http://127\.0\.0\.1:(\d+)", read("README.md")), [port])
+
+local = re.findall(r'"(\w+)": ?\{"viewBox": ?"0 0 24 24"', read("dist/icons.mjs"))
+drawn = dict((r[0], r[1]) for r in rows("docs/assets.md", "Set"))["Drawings of this repository"]
+same("drawn icons", sorted(drawn.removesuffix(" icons").lower().replace(" and ", ", ").split(", ")), sorted(local))
+
 pages = [ROOT / "README.md", ROOT / "AGENTS.md", *sorted((ROOT / "docs").glob("*.md"))]
 names = set()
 for page in pages:

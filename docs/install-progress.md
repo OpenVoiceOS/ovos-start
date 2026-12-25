@@ -44,7 +44,7 @@ The installer phase moves the current checkpoint. A receipt appears only when th
 
 While the installation runs, the page shows the age of the last device event. A successful poll does not reset it. After two minutes without an event, the page tells you to look at the terminal.
 
-The page also shows the elapsed time. It shows a time range only if the same browser has five or more completed installations of the same kind in unexpired records. "Same kind" means the same device, Pi model, RAM, processor, method, speech, purpose, skills and language. Without them, it says that the time varies.
+The page also shows the elapsed time. It shows a time range only if the same browser has five or more completed installations of the same kind in unexpired records. "Same kind" means the same device, Pi model, RAM, processor, method, speech, purpose, skills and language. Without them, it shows no time range.
 
 ## Password prompt
 
@@ -60,7 +60,7 @@ After a failure or a cancel, you can copy a retry command. It has a fresh code a
 
 ## Connection and lifetime
 
-The page asks the API for status every 5 seconds. After a confirmed voice check, it asks every 30 seconds. After an error, it asks every 15 seconds and shows a "Reconnecting" badge. It stops after a failed or cancelled run and at the end of the record.
+The page asks the API for status every 5 seconds. After a confirmed voice check, it asks every 30 seconds. After an error, it asks every 15 seconds and tells you that it reconnects. It stops after a failed or cancelled run and at the end of the record.
 
 A record lives for 24 hours from its creation. After that, the page tells you that updates ended, and you can still run the device check. A page reload restores the same record if the browser permits storage, because the browser keeps its credential there.
 

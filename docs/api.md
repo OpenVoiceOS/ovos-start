@@ -21,7 +21,7 @@ This page is the reference of the progress API. Read it to change the wizard, th
 | `/v1/events` | POST | device | Records one installer event |
 | `/v1/homeassistant` | POST | device | Returns the saved Home Assistant data one time |
 
-The API answers 404 for a different origin, a path that it does not have or a URL with a query. The paths `/v1/sessions` and `/v1/session` are internal and are not reachable.
+The API answers 404 for a path that it does not have, a wrong method or a URL with a query. A wizard request from an origin that is not allowed gets 403. The paths `/v1/sessions` and `/v1/session` are internal and are not reachable.
 
 ## Authentication
 
@@ -79,7 +79,7 @@ The device gets two text lines: the address and the token. The server erases the
 | 400 | Invalid payload or setup code |
 | 401 | Missing or unknown bearer token |
 | 403 | Origin or preflight not allowed |
-| 404 | Unknown path, method, origin or query |
+| 404 | Unknown path or method, or a URL with a query |
 | 409 | The installation started, the recipe has no Home Assistant, or a write conflict |
 | 410 | Record, command or data expired |
 | 413 | Request body over the limit |

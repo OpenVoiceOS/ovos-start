@@ -25,7 +25,7 @@ This page records where each asset comes from and under which terms. Read it bef
 | --- | --- | --- |
 | [Material Symbols Rounded](https://github.com/google/material-design-icons/tree/737e3324305806514d7909874fa1818ae1808232) | Interface icons in `dist/icons.mjs` and `dist/index.html` | [Apache-2.0](../dist/assets/icon-licenses/material-symbols-LICENSE.txt) |
 | [Simple Icons](https://github.com/simple-icons/simple-icons/tree/98820a4dc8c363ca72fa2c0d294ea4a0a9bba75d) | Home Assistant, Python and Docker marks | [CC0-1.0](../dist/assets/icon-licenses/simple-icons-LICENSE.txt), with the [brand disclaimer](../dist/assets/icon-licenses/simple-icons-DISCLAIMER.txt) |
-| Drawings of this repository | Speaker, microphone, calendar and timer icons | Apache-2.0 |
+| Drawings of this repository | Pause, speaker, microphone, calendar and timer icons | Apache-2.0 |
 | [Devicon](https://github.com/devicons/devicon/tree/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons) | Windows, Apple and Linux marks in `dist/assets/platform/` | [MIT](../dist/assets/platform/LICENSE) |
 | [flag-icons 7.3.2](https://github.com/lipis/flag-icons/tree/v7.3.2/flags/1x1) | Flags in `dist/assets/flags/` | [MIT](../dist/assets/flags/LICENSE) |
 

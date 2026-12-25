@@ -19,7 +19,7 @@ The launcher asks the questions in the terminal. The page shows the two results.
 | Speaker | You confirmed that you heard the test sound |
 | Microphone & voice | You confirmed a correct spoken reply from OVOS |
 
-Each result is "Not checked", "Checking", "Passed" or "Failed". A check that you defer stays "Not checked". A failed check does not change the installation to failed. When both results are "Passed", the page shows "OVOS is ready!".
+Each result is "Not checked", "Checking", "Passed" or "Failed". While the page has no connection, a check that runs shows "Awaiting result". A check that you defer stays "Not checked". A failed check does not change the installation to failed. When both results are "Passed", the page shows "OVOS is ready!".
 
 A server has no local audio checks. The page tells you how to connect the first satellite.
 

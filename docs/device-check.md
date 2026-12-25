@@ -96,13 +96,15 @@ The recipe sets `raspberry_pi_tuning: true` for Raspberry Pi, Mark I, Mark II an
 
 ## Checks on the device
 
-The launcher stops before the installation in these cases:
+The launcher stops before the installation in these and other cases:
 
 - The system is not 64-bit.
 - You run the command as root.
 - The system does not agree with the device (Linux, or macOS for a Mac).
 - `git` or `sudo` is missing.
+- Bash 4 or later is missing.
 - The folder `~/ovos-installer` exists.
+- `~/.config/ovos-installer`, or a file that the launcher writes there, is a link or has the wrong type.
 - A different launcher run holds the lock.
 
 The installer does its own system and hardware checks.

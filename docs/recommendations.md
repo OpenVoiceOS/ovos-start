@@ -26,7 +26,7 @@ flowchart TD
     B --> R[Install page]
 ```
 
-The progress bar shows four stages: Language, Device, Speech and Install. A server has no speech stage.
+The progress bar shows four stages: Language, Device, Speech and Install. For a server, it marks the Speech stage as not needed.
 
 ## Language
 
@@ -140,7 +140,7 @@ A recipe is the set of choices. It holds no secrets.
 | `skills` | `true` | `false`, `true` |
 | `homeassistant` | `false` | `false`, `true` |
 
-`validateState` in [scenario.mjs](../dist/scenario.mjs) rejects unknown fields and combinations that the device cannot install. The wizard sets `alpha` when you finish the questions. A setup link that holds `testing` can keep that channel.
+`validateState` in [scenario.mjs](../dist/scenario.mjs) rejects unknown fields and combinations that the device cannot install. The wizard sets `alpha` when you finish the questions. A setup link that holds `testing` opens with that value. The wizard changes it to `alpha` before it gives a command or a download.
 
 ---
 [Home](index.md) · [Next →](device-check.md)

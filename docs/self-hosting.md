@@ -32,11 +32,11 @@ Set these variables in a private environment file of the service. [.env.example]
 | `DATABASE_PATH` | `/var/lib/ovos-start/installs.sqlite` | An absolute file path |
 | `PORT` | `8787` | The loopback port |
 
-An origin has no trailing slash, path or wildcard. Keep the secret the same across restarts. A different secret breaks the ownership of records and the tokens of running installations.
+An origin has no trailing slash, path or wildcard. Keep the secret the same across restarts. With a different secret, a browser cannot read its earlier records, and saved Home Assistant data cannot be decrypted. The API also rejects the status events of a command that was issued before the change and starts after it.
 
 ## Files to deploy
 
-Deploy the `server/` folder, and also these four modules from `dist/`: `recipe-code.mjs`, `scenario.mjs`, `recommendations.mjs` and `home-assistant.mjs`. The API uses them to check recipes.
+Deploy the `server/` folder, and also these four modules from `dist/`: `recipe-code.mjs`, `scenario.mjs`, `recommendations.mjs` and `home-assistant.mjs`. The API uses them to check recipes and the Home Assistant connection data.
 
 ## systemd service
 

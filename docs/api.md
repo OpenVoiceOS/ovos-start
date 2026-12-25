@@ -66,7 +66,7 @@ No event is accepted after `failed` or `cancelled`. A `passed` check needs a `ch
 
 ## Home Assistant handoff
 
-The wizard sends `{"id": …, "homeassistant": {"url": …, "token": …}}`, or `null` in place of the object to remove it. The server encrypts the data with AES-256-GCM and binds it to the record and the recipe. It never connects to Home Assistant. This protects the data in transit and at rest. It is not end-to-end encryption.
+The wizard sends `{"id": …, "homeassistant": {"url": …, "token": …}}`, or `null` in place of the object to remove it. The server encrypts the data with AES-256-GCM and binds it to the record and the recipe. It never connects to Home Assistant. HTTPS protects the data in transit, and the encryption protects it at rest. This is not end-to-end encryption.
 
 The device gets two text lines: the address and the token. The server erases the data at once. A second request gets 410. A record without saved data gets 204, and the launcher then asks in the terminal. The data expires with the one-hour limit of the command. The server removes expired data on each request and once a minute.
 

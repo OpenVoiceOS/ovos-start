@@ -62,7 +62,7 @@ Change these places:
 1. `LANGUAGES` in [scenario.mjs](../dist/scenario.mjs).
 2. `UI_LOCALES` in [i18n.mjs](../dist/i18n.mjs) and a catalog in `dist/locales/`.
 3. The `locale` values of `COMPACT_FIELDS` in both copies of `recipe-code.mjs` (`dist/` and `server/relay/vendor/`). Add the value at the end of the list.
-4. `localeFlag` in [recommendations.mjs](../dist/recommendations.mjs).
+4. `localeFlag` in [recommendations.mjs](../dist/recommendations.mjs), and the flag of the region in `dist/assets/flags/` if it is not there.
 5. `LAUNCH_ERRORS` in [launch-errors.mjs](../server/relay/server/launch-errors.mjs).
 6. The decoder and the messages in [ovos-start-launcher](https://github.com/OpenVoiceOS/ovos-start-launcher).
 

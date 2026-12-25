@@ -1,151 +1,70 @@
-Last Edit: Codex (GPT-6) - 2026-10-09 - Motive: Document the active checklist, simplified completion and password lifecycle.
+# Installation progress and recovery
 
-# Installation follow-up
+<!-- agent-hint
+covers: status values, checkpoints, receipts, polling, time estimates, failure report and retry
+source: dist/install-progress.mjs, dist/post-install.mjs, server/relay/server/worker.mjs, server/relay/server/timing.mjs, dist/report-link.mjs
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/api.md
+-->
 
-## Version 0.63.0: clear progress, then a simple completion screen
+This page tells you what the wizard shows while the device installs. Read it when the page and the terminal do not agree.
 
-[`installationStages`](../dist/install-progress.mjs) now returns the same five checkpoints throughout startup, installation, completion and recovery. [`installationChecklistView`](../dist/post-install.mjs) renders a compact connected timeline: confirmed phases have green checks and labels, the current phase has a blue highlight and icon glow, and future phases stay visible with numbered circles. Completed and future state labels remain available to screen readers without repeating them visually on every row. Every step stays visible during installation and recovery. Once installation finishes, the checklist and its completion receipt disappear entirely so the audio checks are the next clear action. A phase advances only from device reports; an older launcher without detailed phases leaves unreported rows neutral instead of guessing the active step.
+The wizard shows only events that the device reports. A copy of the command is not proof of an installation. The terminal on the device has the full messages.
 
-Explicit task receipts appear beneath their checkpoint: audio configuration under preparation, system packages and OVOS components under installation, and verified running services under service setup. Receipt arrival never replaces the checklist. Advancing phases does not invent these receipts, and configuring services still differs from confirming that they are running. Lists retain accessible list semantics, while the current-task live region announces progress without rereading the whole checklist on each update. Light, dark and system-dark contrast is tested for the actual completed and current surfaces.
+## Status values
 
-When both speaker and microphone checks pass, `progressCopy().complete` enables a **You did it! / OVOS is ready!** celebration with local decorative confetti artwork and the usual voice examples. Passed audio badges are removed once congratulations appears; individual results remain visible while checks are unfinished or need attention. Explicit results work even if the final `voice_ready` event is delayed; pending, checking or failed results prevent celebration. Installation success alone never claims working audio. Hubs retain their satellite guidance. **Run the wizard again** moves to a small footer action, with the same retained-choice behavior. The password callout disappears after the first confirmed `installing` report and stays absent through later reconnection.
-
-Validation: [checklist state tests](../test/checklist-status.test.mjs), [completion rendering and live recheck tests](../test/celebration.test.mjs), [progress placement](../test/progress-placement.test.mjs), [theme contrast](../test/theme.test.mjs) and [12-language catalogs](../test/i18n.test.mjs). Browser previews exercise reported phases, receipt arrival, reconnection, full completion and mobile layouts without running an installer.
-
-## Version 0.62.0: active installation feedback
-
-[`progressView`](../dist/post-install.mjs) highlights **OVOS** in the heading using translated emphasis and centers the current task between two synchronized decorative LED eyes. The smaller waiting panel retains its single centered eye. The current checkpoint icon has a gentle blue glow only while live progress is available; the active task eyes retain a soft halo alongside the checkpoints. Errors and attention stop motion. Reduced-motion and forced-color settings replace the glow with a static outline. On phones the flanking eyes shrink while the task text stays centered.
-
-Version 0.62.1 uses a shared amber [`sudoPasswordNotice`](../dist/terminal-notice.mjs) after the paste instruction and above the active progress dashboard. It tells users to enter their device login password in Terminal, press Enter and expect that typing may be invisible. Windows users are specifically told to use their Ubuntu password. Version 0.63.0 removes the notice as soon as the device reports `installing`, which follows successful initial sudo authentication. It remains available during `started` or `downloading`, including a tracking outage, and stays absent during later installation phases or reconnection after installation starts. Audio attention, expired tracking and finished/stopped installs also hide it. Its text and icon use the existing high-contrast requirement colors in light, dark and automatic-dark themes; forced colors use the system palette. It is a non-live note, so progress polling does not repeatedly announce it. This is conditional guidance, not a claim that the browser detected a prompt. The launcher reports installing only after its initial sudo command succeeds; the current API does not report authentication prompts.
-
-[`TriviaRotation`](../dist/trivia-rotation.mjs) changes facts every 20 seconds during active installation without resetting the timer on each progress poll. Pause/Resume and manual Next remain available; a manually chosen fact gets a full reading interval. Rotation pauses for hidden pages, reduced motion, hover/focus in trivia, attention, connection errors and completion. Automatic updates preserve controls/focus and do not announce unsolicited facts to screen readers. All 12 UI catalogs include the controls, sudo instruction and emphasized progress headings.
-
-Validation: [rotation lifecycle tests](../test/trivia-rotation.test.mjs), [progress rendering tests](../test/install-progress.test.mjs) and [translation tests](../test/i18n.test.mjs), [handoff tests](../test/views.test.mjs) and [theme contrast tests](../test/theme.test.mjs). Browser verification uses simulated installation progress without running an installer.
-
-## Version 0.60.0: final speaker and microphone checks
-
-During installation, [`progressView`](../dist/post-install.mjs) explains that Terminal will ask speaker and microphone questions at the end. After successful installation, `audioChecksView` keeps a compact **Final audio checks** panel on the page, with separate **Speaker** and **Microphone & voice** results. Each result has an icon, a short explanation and an explicit status; color is supplementary. The cards stack on phones and a polite live region announces updates. Hubs retain satellite guidance without local audio questions.
-
-[`audioChecks`](../dist/install-progress.mjs) maps the owner-scoped `audioStatus` and `microphoneStatus` fields to **Not checked**, **Checking**, **Passed** or **Failed**. Speaker success means the user heard the test sound. Microphone and voice success means the user confirmed a correct OVOS reply; it is not an independent microphone measurement. A sound-check error or an explicit negative answer reports failure. Deferring, closing Terminal or interrupting an unfinished check leaves it unconfirmed. An audio failure never changes the successful installation receipt into an installation failure. During browser tracking loss, an in-progress check displays **Awaiting result**, without guessing the device outcome.
-
-The [launcher checker](https://github.com/OpenVoiceOS/ovos-start-launcher/blob/dev/lib/runtime.sh), `check_setup_inner`, emits six fixed events: `audio_checking`, `audio_passed`, `audio_failed`, `microphone_checking`, `microphone_passed` and `microphone_failed`. [`transition`](../server/relay/server/worker.mjs) accepts them only after a successful installed receipt and never for a failed or cancelled installation. Starting the speaker check resets the microphone result for the new sequence. A pass requires a running check or an already recorded pass; a failure remains visible even if its preceding start event was lost. `needs_attention` settles unfinished checks back to pending while preserving any confirmed result. The callback carries only these event names, never recordings, transcripts or free-form diagnostic text.
-
-These results may change after an earlier `voice_ready` receipt, allowing **Run the check again** to show a later failure or retry honestly. Installation rank and completion time remain unchanged. A new confirmed `voice_ready` event records both checks as passed and clears attention. Explicit per-check fields take precedence over an older combined voice receipt; only a legacy response without these fields derives passed results from `voice_ready`. [`updateInstallProgress`](../dist/app.mjs) renders changed audio results even when the installation milestone stays the same.
-
-[`InstallTracker.queue`](../dist/install-progress.mjs) polls active checks every five seconds, reduces polling to every 30 seconds after confirmed voice success, and retries connection errors every 15 seconds. It stops off-screen, on failed or cancelled attempts, and at the existing 24-hour session deadline. A later check therefore updates the same page without extending tracking or silently starting another installation. [`0004_audio_checks.sql`](../server/relay/drizzle/0004_audio_checks.sql) adds constrained result columns, starts unconfirmed sessions at pending and backfills earlier `voice_ready` rows as passed. Existing owner authorization and accepted-event limits remain unchanged; see [self-hosting](self-hosting.md).
-
-Validation is covered by [state and polling tests](../test/install-progress.test.mjs), [same-milestone rendering tests](../test/progress-placement.test.mjs), [API and migration tests](../test/node-api.test.mjs), [relay transition tests](../test/node-api-relay.test.mjs) and [12-catalog translation checks](../test/i18n.test.mjs). Browser previews simulate the results; they do not install OVOS or access a microphone. New device events require a fresh command using the updated launcher; an already-running older launcher retains its combined result.
-
-### Confirmed completed work
-
-[`installationReceipts`](../dist/install-progress.mjs) displays only the fixed identifiers received in `session.completedSteps`: **System packages installed**, **Audio configured**, **OVOS components installed** and **Services started**. These are additional completion receipts, separate from the existing phase 0–4 indication of current work. A later phase or successful installation does not invent an earlier receipt. Missing, skipped or unsupported reports remain absent; all four labels are translated in the 12 UI catalogs.
-
-The launcher's Python [`CallbackModule.completion`](https://github.com/OpenVoiceOS/ovos-start-launcher/blob/dev/lib/ansible_progress.py) recognizes explicit successful upstream checkpoints by role, task filename and task name:
-
-| Receipt | Successful boundary |
+| Status | Page heading |
 | --- | --- |
-| `packages_installed` | Virtualenv `venv.yml`: **Copy Python requirements.txt files**, after system packages and GUI preparation; containers `common.yml`: **Start docker service** |
-| `audio_configured` | Sound `install.yml`: **Resolve ALSA default backend for .asoundrc**, followed by a successful timezone-role task; an observed sound-role failure suppresses this receipt |
-| `components_installed` | Virtualenv `venv.yml`: completed **Install Open Voice OS in Python venv** requirements loop; containers `composer.yml`: **Deploy docker-compose stack** |
-| `services_started` | Existing device checker `services_ready` receipt after the expected service processes are running |
+| `waiting` | Waiting for your device |
+| `started` | Installing OVOS |
+| `downloading` | Installing OVOS |
+| `installing` | Installing OVOS |
+| `installed` | OVOS is installed |
+| `services_ready` | OVOS is installed |
+| `voice_ready` | OVOS is ready! |
+| `failed` | Installation stopped |
+| `cancelled` | Installation cancelled |
 
-The first three callback events require executed successful work: check mode, all-skipped loops, failed loop items and nonzero command results do not qualify. Successful idempotent tasks do qualify because the required state is already present. Unknown upstream task metadata produces less detail instead of a guessed checkmark. **Audio configured** describes setup, while the separate speaker and microphone questions still establish whether the user hears a sound and receives a reply. The service receipt comes from the checker's process check, not merely a successful service-configuration task; there is no direct `services_started` callback.
+A status does not go back. `failed` and `cancelled` are final, and they can only occur before `installed`. `installed` means that the installer ended with success. It does not prove that audio works. When both audio results are "Passed", the heading of a voice device is "OVOS is ready!". A server keeps "OVOS is installed".
 
-[`transition`](../server/relay/server/worker.mjs) accepts the first three completion events once installation has reached rank 3, without changing the current status, phase or audio result. A later `services_ready` event can add its receipt without undoing `voice_ready` or audio attention. Receipts accumulate and remain available after a stopped install; failed or cancelled sessions reject further writes. [`0005_completed_steps.sql`](../server/relay/drizzle/0005_completed_steps.sql) adds a constrained 0–15 bit mask and backfills only rows currently at `services_ready`. Historical `voice_ready` rows do not prove that a separate process check occurred, so they receive no invented receipt. Owner authorization, optimistic concurrency, the 120 accepted-event limit and the 24-hour deadline are unchanged. Browser validation rejects unknown or duplicate receipt identifiers. See the [API contract](self-hosting.md) and the [launcher checkpoint tests](https://github.com/OpenVoiceOS/ovos-start-launcher/blob/dev/test/test_ansible_progress.py).
+## Checkpoints
 
-## Version 0.61.0: one LED eye and clearer progress
+| Checkpoint | Receipts under it |
+| --- | --- |
+| Download installer | none |
+| Prepare your device | Audio configured |
+| Install OVOS | System packages installed, OVOS components installed |
+| Set up services | Services started |
+| Finish installation | none |
 
-Version 0.61.0 put the current task beside one compact Mark I-style LED eye; version 0.62.0 frames the centered task with an eye on each side. [`mark1Eye`](../dist/mark1-eye.mjs) draws one local SVG ring with 12 round LEDs. The face stays still while brightness moves gently around the ring, without implying a completion percentage. Its 56-pixel size (40 pixels while waiting) leaves more room for the task text, including on phones. Version 0.61.1 centers the waiting eye and message as a compact group; on phones, the eye sits above centered copy. Error and retry panels retain their action layout. Light and dark themes use distinct LED colors and the surrounding panel follows the page theme. No image, font or external request is needed.
+The installer phase moves the current checkpoint. A receipt appears only when the device reports that the task finished. A launcher that reports no phase leaves the later checkpoints unconfirmed.
 
-Only healthy waiting/working states animate. Reconnection, expired tracking and required attention stop the animation; installed/stopped views retain their existing guidance. When attention is required, the current task is replaced by a single highlighted Terminal instruction. Clearing attention restores the reported task and animation. The decorative eye is hidden from assistive technology; the adjacent polite live region announces the instruction. Reduced-motion and forced-color preferences disable animation, with system colors used in forced-color mode.
+## Freshness and time
 
-[`installationStages`](../dist/install-progress.mjs) exposes the five confirmed checkpoints when detailed phases are available: download, device preparation, OVOS installation, services and finalization. Phones show these vertically. Since 0.63.0, initial and older coarse reports retain all five checkpoints, with unreported work left unconfirmed; a successful installer receipt is still required to end installation progress. The launcher and API contracts are unchanged.
+While the installation runs, the page shows the age of the last device event. A successful poll does not reset it. After two minutes without an event, the page tells you to look at the terminal.
 
-[`installationUpdate`](../dist/install-progress.mjs) displays the age of `session.updatedAt`, the last accepted device event. A successful browser poll does not reset it or prove device activity. After two minutes without a new event, a neutral hint suggests checking Terminal for progress or a password prompt. Connection errors, attention and terminal states hide that freshness text. [`timingView`](../dist/post-install.mjs) refreshes this copy separately from the stage panel, preserving focus and animation continuity. All 12 UI catalogs translate the new messages.
+The page also shows the elapsed time. It shows a time range only if the same browser has five or more completed installations of the same kind in unexpired records. "Same kind" means the same device, Pi model, RAM, processor, method, speech, purpose, skills and language. Without them, it shows no time range.
 
-Validation: [progress and timestamp tests](../test/install-progress.test.mjs), [LED motion/accessibility tests](../test/mark1-eye.test.mjs), [locale tests](../test/i18n.test.mjs) and [placement tests](../test/progress-placement.test.mjs). Browser verification uses simulated stages; no device installation is triggered.
+## Password prompt
 
-## Version 0.55.1: automatic wizard failure reports
+The installer can ask for your password in the terminal. You do not see the characters that you type. On Windows, use your Ubuntu password.
 
-Wizard-started installs automatically upload a filtered current-run failure report to the fixed paste service without a Terminal consent question. Standalone installer runs retain their consent prompt. After a successful upload, the failure screen displays the returned `https://paste.uoi.io/…` URL and **Copy link**. [`recoveryView`](../dist/post-install.mjs) retains Terminal guidance when upload is unavailable or invalid. [`errorReportUrl`](../dist/report-link.mjs) accepts only a direct HTTPS paste path; the wizard never fetches the report contents.
+## Failure and retry
 
-[`copyReportLink`](../dist/app.mjs) copies the exact validated URL, selects it if clipboard access fails, and ignores results from a previous attempt. [`InstallTracker`](../dist/install-progress.mjs) accepts optional metadata only on failure. The [launcher](https://github.com/OpenVoiceOS/ovos-start-launcher/blob/dev/docs/index.md) enables automatic reporting only for its tracked installer child, reads a private per-attempt descriptor receipt and sends failure plus URL in one callback; the [relay](self-hosting.md) stores it under the existing owner scope and 24-hour deadline. A fresh install command is required; old sessions are not backfilled. [Rendering/tracker tests](../test/install-progress.test.mjs), [clipboard regressions](../test/copy.test.mjs), [proxy tests](../test/node-api.test.mjs).
+For a failed run, the page shows the last confirmed checkpoint and a link to Matrix chat. The launcher tells the installer to upload a filtered report of the current run to `paste.uoi.io`, without a question in the terminal. If the upload succeeds, the page shows the link and a "Copy link" button. The filter removes known secret values and common credential fields. It does not make the report anonymous. See the [installer automation guide](https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/automation.md#environment-variables).
 
-## Version 0.44.0: reinstall or choose another device
+The wizard accepts only a direct `https://paste.uoi.io/<id>` link and does not read the report.
 
-[`progressView`](../dist/post-install.mjs) displays **Run the wizard again** beside the heading after `installed`, `services_ready` or `voice_ready`, even if voice verification is deferred or tracking becomes unavailable. It does not appear during active installation; stopped runs retain their existing retry flow.
+After a failure or a cancel, you can copy a retry command. It has a fresh code and the same choices. It does not resume the old run. You must paste it yourself.
 
-[`restartWizard`](../dist/app.mjs) starts at language with confirmed choices retained. It allocates a distinct one-hour code, resets the prerequisite acknowledgement and navigation identity, pushes a separate history entry and leaves the old relay record untouched. The header home link uses the same operation but begins with the greeting. Neither operation copies or executes installation. An identical same-second code leaves the completed screen intact and asks the user to wait; invalid clocks cannot mint a new attempt.
+## Connection and lifetime
 
-[`InstallTracker.reset`](../dist/install-progress.mjs) stops timers, invalidates the request generation and clears connection/session state. Late old responses cannot replace the new attempt. The existing [relay contract](self-hosting.md) and24-hour tracking lifetime are unchanged. [Navigation tests](../test/navigation.test.mjs) cover retained recipes, browser history/reload, guarded states and code identity; [tracker tests](../test/install-progress.test.mjs) cover asynchronous isolation. There are no Python runtime classes in this browser feature; the existing Python regression suite remains under [`test/`](../test/).
+The page asks the API for status every 5 seconds. After a confirmed voice check, it asks every 30 seconds. After an error, it asks every 15 seconds and tells you that it reconnects. It stops after a failed or cancelled run and at the end of the record.
 
-## Version 0.42.0 examples and next steps
+A record lives for 24 hours from its creation. After that, the page tells you that updates ended, and you can still run the device check. A page reload restores the same record if the browser permits storage, because the browser keeps its credential there.
 
-The verification contract remains unchanged. `installed`/`services_ready` keep the terminal voice check primary; the user may open a clearly labeled future-example disclosure. `voice_ready` displays examples directly. Recipe-specific skills, integration and hub resources are available after successful installation, with no success guide after failure. See the [current post-install guide](post-install.md).
+The install has no dependency on the page. If the connection fails, the installation on the device continues.
 
-## Version 0.40.0 voice-verification contract
-
-`installed` proves installer completion; `services_ready` proves expected service processes are running. Neither proves working audio. The browser shows a compact installation receipt and `pendingVoiceView` with the first Terminal menu action. A collapsed `checkCommandView` copies the existing checker for later use. `voice_ready`, sent after a user confirms a correct OVOS reply, expands the examples and reveals a check-again disclosure. Version0.42 also offers a closed future-example preview while the check remains pending.
-
-`needs_attention` can mean deliberate deferral, no terminal, or a headless hub skipping local audio; it is not an installation failure and cannot prove whether the terminal is still open. Hubs get satellite/service guidance and no local voice-check prompt. Lost/expired tracking preserves the pending state and recovery command; only active tracking asks users to keep the page open. [State tests](../test/install-progress.test.mjs) and [checker `check_setup_inner`](https://github.com/OpenVoiceOS/ovos-start-launcher/blob/dev/lib/runtime.sh#L187) document these boundaries.
-
-## Version 0.39.0 active progress
-
-[`installationStages`](../dist/install-progress.mjs#L65) maps downloading/started to the first stage, installing to the second, and confirmed installed/service/voice receipts to completed stages. [`progressView`](../dist/post-install.mjs#L64) displays a compact rail and conditionally reports detailed current work for phase1–4. Phase0 has no unknown-row warning. The sidebar, completion fraction, generic time disclaimer and live badge are removed. Elapsed/qualified estimates update in place; polite live regions announce stage and task changes. Mobile uses a vertical rail for readable labels. The existing recovery and post-install behavior below remains unchanged.
-
-## Version 0.38.0 recovery contract
-
-[`recoveryView`](../dist/post-install.mjs#L33) handles confirmed `failed` and `cancelled` sessions before connection or attention rendering. It shows the device once, Terminal guidance, Matrix chat, a conditional retry explanation and collapsed checkpoint history. The normal command card, setup navigation and trivia hide through [`updateInstallProgress`](../dist/app.mjs#L582). A connection outage during installation retains the working state and reconnect action; it never exposes installer retry.
-
-[`installationMilestones`](../dist/install-progress.mjs#L41) treats rank3 with missing/zero phase as coarse evidence: download is complete, but all later stages are unconfirmed. Granular phases retain earlier completion receipts, identify the last reported stage and leave later work unconfirmed after stopping. No stopped view displays a completion fraction, spinner, ETA or “Up next.”
-
-[`retryInstallation`](../dist/app.mjs#L620) requires the current recipe’s failed/cancelled status, a valid clock and an explicit user action. It issues a different code with the same choices and a fresh one-hour deadline, then uses the normal connection/copy flow. It never executes installation, promises resumability or silently retries. Preview commands remain disabled; clipboard rejection exposes the selectable fallback. Tests: [checkpoint semantics](../test/install-progress.test.mjs), [retry/copy](../test/copy.test.mjs) and [visibility](../test/progress-placement.test.mjs).
-
-
-## Version0.35.0 checkpoint and timing contract
-
-Launcher2.3.0 adds fixed `stage_system`, `stage_packages`, `stage_services`, `stage_finalize` events through [`CallbackModule.v2_runner_on_ok`](https://github.com/OpenVoiceOS/ovos-start-launcher/blob/dev/lib/ansible_progress.py). Only successful role tasks emit phases; skipped tasks do not. Roles are mapped by identity rather than output. Ansible handlers cannot regress a phase. Service setup is not proof that services run, and only a zero setup exit emits `installed`.
-
-The relay retains the stable `status=installing`, rank3 and a separate monotonic phase1–4, so older clients/launchers remain compatible. Failure preserves phase/rank; the browser shows the last confirmed phase rather than claiming an exact failing task. The stored detailed checkpoints cover downloading, preparation, packages, services and finalization; active display groups them into three stages. New hooks require a fresh launch; already-running older commands keep their coarse updates.
-
-Migration0002 adds `phase` (constant0 default) and nullable `installed_at`; older successful rows are not backfilled with unreliable times. Completion time records the first accepted installed event and does not move with service/voice checks. `estimateFor` reads at most20 unexpired rows belonging to the same owner, matching device/model, RAM/CPU choices, method, speech, language, profile and skills. At least five durations are needed. Min/max observed totals minus elapsed produce a rounded minute range. Slow runs switch to a longer-than-recent-setups message; outages pause estimates. Prompts and callback delays are included, so this is guidance rather than a prediction guarantee. The existing24-hour lifetime and cleanup remain unchanged; no cross-user aggregates, new identifiers or indefinite history are stored.
-
-`installationMilestones` and `installationTiming` are pure browser derivations with boundary tests. `timingView` updates separately to preserve focus, and the checklist’s polite live region announces changed checkpoints. Review and setup navigation hide for started, completed, failed and cancelled attempts and return only for a new waiting attempt.
-
-
-Version0.34.2 uses explicit simulated status headings and [`generateDemoThumbnails`](../scripts/generate-demo-thumbnails.mjs) to bundle the original two JPEGs. This avoids a new image request after a connection loss. Live failed events still omit completion guidance. Launcher2.2.1 corrects installer dependency permissions without changing milestone semantics; see [launcher guide](https://github.com/OpenVoiceOS/ovos-start-launcher/blob/dev/docs/index.md).
-
-
-The public wizard is served by GitHub Pages. The [Node API](../server/node-api.mjs) creates sessions, reads owner-scoped status, and accepts narrowly scoped installer events. See [self-hosting](self-hosting.md) for configuration and migration from the previous service.
-
-## Contract and ownership
-
-[`createApi`](../server/node-api.mjs) requires an allowed wizard origin, a JSON payload and a random 256-bit browser bearer credential. It derives an opaque owner HMAC using the private server key. Hosting identity headers and cookies grant no access. Each browser owner/code has one durable session. Another browser with the same recipe link gets its own session and cannot read the creator’s installation.
-
-The relay creates a random session ID, derives a 256-bit write capability and stores only its hash. Its server credential stays in the private API environment file. The browser receives its own short launch capability. The copied command uses `/s/CAPABILITY`; the resolver supplies the recipe and `--track TOKEN` to the pinned launcher. The callback write capability is excluded from browser session responses; the launch and write capabilities never enter shared recipe links or YAML. The separate browser read credential stays in first-party storage. It can remain in the target's shell history/argv, so do not share install commands publicly. The status-write capability cannot read status, execute commands on a device or change wizard choices. The launch capability retrieves only the fixed bootstrap for that recipe.
-
-`POST /api/install` accepts exactly `{code}` to create/restore, or `{id}` to read. The server calls relay `POST /v1/sessions` or `/v1/session` with an opaque owner. `POST /v1/events` accepts an event and bearer capability, with a validated report URL only for a failed event. No free-form log, device identifier, password or endpoint URL is accepted. API responses are not cached. Rate limits bound each owner to20 live sessions and each token to120 accepted transitions; payloads are capped before decoding.
-
-## Time and state
-
-Recipe format stays v2 with its original one-hour start deadline. The relay also enforces that deadline for the first callback using server time. Once a session has started, progress can arrive until24 hours after session creation. Expired sessions are inaccessible; opportunistic, bounded deletion runs on session creation. This is an access deadline, not a promise that database bytes disappear at the exact expiry second.
-
-Milestones are waiting → started → downloading → installing → installed → services_ready → voice_ready. Failures/cancellations before installation success are terminal for that attempt. Out-of-order/repeated events cannot regress installation progress. Independent audio results may change during a later check, including after `voice_ready`, without undoing the installed receipt or its completion time. A private token-matching successful-install receipt lets the checker replay a lost installed event; mere service detection cannot manufacture installer success. An incomplete device check sets attention without turning installation into failure. Hub guidance expects a satellite rather than a microphone.
-
-[`waitingView`](../dist/post-install.mjs) shows a highlighted status panel with one decorative Mark I LED eye and a bold title before installation, with a reminder to keep this page open for progress. The reminder also appears during active installation and disappears for completion/errors. [`updateInstallProgress`](../dist/app.mjs) switches to the full status/guide only after a real milestone. [`installationStages`](../dist/install-progress.mjs) exposes five detailed checkpoints when reported, retaining three coarse stages otherwise. [`progressView`](../dist/post-install.mjs) renders one page heading, the centered current task, flanking decorative LED eyes and confirmed progress without percentages or inferred voice success. Installation help contains recovery and tracking explanations. [Placement regressions](../test/progress-placement.test.mjs) verify waiting, working, completed and failed states.
-
-[`InstallTracker`](../dist/install-progress.mjs) restores progress from the server on reload, polls without overlapping requests, ignores older snapshots and stops off-screen. It continues at a slower interval after voice success so subsequent device checks can update their results, and stops at the session deadline. Restoring the review page from browser Back resumes the same session without extending its deadline. Network failures preserve confirmed milestones and the phase headline, while a separate Reconnecting badge and retry button explain connection recovery. Expired tracking has no retry action. Expired tracking preserves access to the device checker. Failed/cancelled attempts offer an explicit new command and session rather than silently renewing or reusing the terminal attempt.
-
-The installer sends a tiny JSON event to a fixed HTTPS origin with2-second connection and3-second total limits. Curl disables user config, does not follow redirects, sends the bearer on stdin and never executes a response. Tracking is best effort; network errors cannot change installer success/failure. A plain code-only command remains supported. Invalid/expired/32-bit preflight rejection cannot report a validated status; missing curl cannot report either. Terminal remains the source of detailed errors. See [launcher contract](https://github.com/OpenVoiceOS/ovos-start-launcher/blob/dev/docs/index.md) and [relay contract](self-hosting.md).
-
-## Post-install content
-
-[`progressView`](../dist/post-install.mjs) keeps one useful first question, a copyable checker and two short video links. The view adapts to language, no-skills and hub choices.All 12 UI catalogs are checked for matching keys. Exact time questions come from the [Date and Time skill at361d6bf](https://github.com/OpenVoiceOS/ovos-skill-date-time/tree/361d6bfcb79ea2461612ee35605c8fc8e3f8334b/locale). Hindi has no verified native everyday-skill example in the checked upstream corpora; the Hindi UI offers device checks/community help rather than an invented working phrase. Kabyle uses upstream `D acu-t ssaɛa tura?`.
-
-Official videos: [Coffee automation](https://www.youtube.com/watch?v=PRzGxmTCFb0) (Dutch,19seconds) and [GenAI assistant](https://www.youtube.com/watch?v=C_xS87EbsiM) (Dutch,45seconds). Original language is labeled; automatic YouTube captions may be available. These are inspiration with extra integrations, documented by the [official real-use article](https://blog.openvoiceos.org/posts/2025-07-25-A-real-use-case-with-OVOS-and-Hivemind). Its iframe titles were swapped; titles/language/duration were verified against the videos' metadata. Compact bundled thumbnails show the official full frames with play affordances. No automatic playback, third-party image request or external embed is loaded. See [asset provenance](assets.md).
-
-## Validation and production
-
-`npm test` includes [`install-progress.test.mjs`](../test/install-progress.test.mjs), [`node-api.test.mjs`](../test/node-api.test.mjs) and existing copy/navigation tests. Existing Python [`test_export_cleans_private_downloads`](../test/test_export_safety.py) checks current downloaded-script safety. [Node API tests](../test/node-api.test.mjs) exercise the real SQLite migrations and prepared queries. No production Python class is introduced.
-
-Build: `npm run build` retains browser sources in `dist/` and copies only public assets into `dist/client/` for GitHub Pages. The separate Node service uses SQLite and a private environment file; neither server code nor runtime secrets are published to Pages. Browser requests refuse redirects. Browser previews simulate callbacks, are labeled and cannot export executable installation commands; no physical device was installed during QA.
+---
+[← Prev](short-codes.md) · [Home](index.md) · [Next →](post-install.md)

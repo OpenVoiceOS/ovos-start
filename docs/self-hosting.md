@@ -81,6 +81,7 @@ The public names are in the source. To use your own, change these places:
 | API address of the wizard | `INSTALL_API_URL` in `dist/install-progress.mjs` |
 | Origin of the install command | `INSTALL_LINK_ORIGIN` in `dist/short-setup.mjs` |
 | Content security policy | `connect-src` in `dist/index.html` |
+| Canonical address of the website | `canonical` and `og:url` in `dist/index.html` |
 | Live wizard link of a preview | `LIVE_WIZARD_ORIGIN` in `dist/preview.mjs` |
 | Website host name | `CNAME` in `scripts/build-site.mjs` |
 | Pinned launcher | `LAUNCHER_URL` in `dist/short-setup.mjs` and `server/relay/server/launch.mjs` |

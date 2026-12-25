@@ -49,6 +49,8 @@ The sentences come from the intent files of the date and time, alerts and weathe
 | Satellite | The setup is a server | `https://openvoiceos.github.io/beta-technical-manual/satellites/` |
 | Help | Always | `https://matrix.to/#/#openvoiceos:matrix.org` |
 
+The satellite link is not a card. It is in the panel "Connect your first satellite", above the cards.
+
 The page also links two short videos on YouTube. They have Dutch audio and use extra integrations. The page loads no YouTube content until you open a link.
 
 ## Run the wizard again
